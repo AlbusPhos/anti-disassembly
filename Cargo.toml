@@ -1,0 +1,23 @@
+[package]
+name = "anti-disassembly"
+version = "0.1.0"
+authors = ["AlbusPhos <owo.zzz@proton.me>"]
+edition = "2024"
+rust-version = "1.92.0"
+description = "Polymorphic anti-disassembly junk code"
+license = "MPL-2.0"
+readme = "README.md"
+repository = "https://github.com/AlbusPhos/anti-disassembly"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+quote = "1"
+proc-macro2 = "1"
+syn = "3"
+lib-unknown = { version = "0.4", default-features = false , features = ["dyntest", "rand"] }
+
+[features]
+default = []
+red-zone-safety = []

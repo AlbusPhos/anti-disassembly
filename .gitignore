@@ -1,0 +1,18 @@
+/target
+**/*.rs.bk
+# 纯 library 项目：建议提交 Cargo.lock 以保证 CI 可复现构建（下游使用时 Cargo 会忽略库的 lock 文件）
+# *.pdb / 编辑器 / OS / 敏感文件条目为规范补充
+*.pdb
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ========== 敏感文件 ==========
+.env
+.env.*
+!.env.example
+*.pem
+*credentials*
+*secret*
+.idea/
