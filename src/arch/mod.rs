@@ -1,4 +1,3 @@
-#[allow(unused)]
 mod aarch64;
 #[cfg(test)]
 mod tests;
@@ -19,12 +18,12 @@ where
     match arch.as_deref() {
         Some("x86") => x86::rand_anti(count, garbage),
         Some("x86_64") => x86_64::rand_anti(count, garbage),
-        // Some("aarch64") => aarch64::rand_anti(count, garbage), // aarch64版本有效性暂未测试，暂不支持
+        Some("aarch64") => aarch64::rand_anti(count, garbage),
         None | Some(_) => {
             let mut ts = TokenStream2::new();
             ts.extend(x86::rand_anti(count, garbage));
             ts.extend(x86_64::rand_anti(count, garbage));
-            // ts.extend(aarch64::rand_anti(count, garbage));
+            ts.extend(aarch64::rand_anti(count, garbage));
             ts
         }
     }

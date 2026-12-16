@@ -12,6 +12,7 @@ const SPEC: TargetSpec = TargetSpec {
     triple: Some(TARGET),
     linker: Some(LINKER),
     runner: Some(RUNNER),
+    runner_args: &[],
     rustflags: &[],
     envs: &[],
 };

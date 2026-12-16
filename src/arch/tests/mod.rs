@@ -16,6 +16,8 @@ mod x86_macos;
 mod x86_windows;
 
 #[cfg(target_os = "linux")]
+mod aarch64_linux_cross_linux_qemu;
+#[cfg(target_os = "linux")]
 mod x86_64_linux_cross_windows_wine;
 #[cfg(target_os = "linux")]
 mod x86_linux_cross_linux_qemu;

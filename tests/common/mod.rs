@@ -23,6 +23,8 @@ pub struct TargetSpec {
     pub triple: Option<&'static str>,
     pub linker: Option<&'static str>,
     pub runner: Option<&'static str>,
+    /// Extra arguments appended after `runner` in `[target.<triple>].runner`.
+    pub runner_args: &'static [&'static str],
     pub rustflags: &'static [&'static str],
     pub envs: &'static [(&'static str, &'static str)],
 }
@@ -34,6 +36,7 @@ impl TargetSpec {
             triple: None,
             linker: None,
             runner: None,
+            runner_args: &[],
             rustflags: &[],
             envs: &[],
         }
@@ -45,7 +48,9 @@ impl TargetSpec {
         if let Some(linker) = self.linker {
             cfg.push_str(&format!("linker = \"{linker}\"\n"));
         }
-        if let Some(runner) = self.runner {
+        if let Some(runner) = self.runner
+            && self.runner_args.is_empty()
+        {
             cfg.push_str(&format!("runner = \"{runner}\"\n"));
         }
         if !self.rustflags.is_empty() {
@@ -125,6 +130,22 @@ impl ProgramRunner {
         let mut runner = Runner::new("fn main() {}", deps);
         if let Some(config) = spec.cargo_config() {
             runner.cargo_config(config);
+        }
+        // `runner = [...]` arrays are concatenated when merged with user-level
+        // cargo config, duplicating arguments. Pass multi-argument runners via
+        // the target-specific environment variable instead.
+        if let (Some(triple), Some(program)) = (spec.triple, spec.runner)
+            && !spec.runner_args.is_empty()
+        {
+            let key = format!(
+                "CARGO_TARGET_{}_RUNNER",
+                triple.replace(['-', '.'], "_").to_uppercase()
+            );
+            let value = std::iter::once(program)
+                .chain(spec.runner_args.iter().copied())
+                .collect::<Vec<_>>()
+                .join(" ");
+            runner.env(key, value);
         }
         if !spec.envs.is_empty() {
             runner.envs(spec.envs.iter().copied());

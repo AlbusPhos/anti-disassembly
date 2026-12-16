@@ -38,11 +38,12 @@ fn parse_arch(input: ParseStream<'_>) -> syn::Result<String> {
     };
 
     match arch_str.as_str() {
-        "x86" | "x86_64" => Ok(arch_str),
-        // "aarch64" => Ok(arch_str),
+        "x86" | "x86_64" | "aarch64" => Ok(arch_str),
         _ => Err(syn::Error::new(
             span,
-            format!("unsupported architecture `{arch_str}`, expected `x86` or `x86_64`"),
+            format!(
+                "unsupported architecture `{arch_str}`, expected `x86`, `x86_64`, or `aarch64`"
+            ),
         )),
     }
 }
@@ -149,8 +150,8 @@ impl Parse for Args {
 ///
 /// - `count`：插入的混淆块数量，默认随机 `1..=3`；
 /// - `garbage`：每块垃圾字节基准大小，实际按 0.5~1.5 倍随机缩放，默认随机 `3..=15`；
-/// - `arch`：目标架构，取 `"x86"` 或 `"x86_64"`；省略时同时生成两种架构的
-///   `#[cfg(target_arch)]` 门控代码，当前目标架构下仅激活对应一种（`aarch64` 暂未开放）。
+/// - `arch`：目标架构，取 `"x86"`、`"x86_64"` 或 `"aarch64"`；省略时同时生成三种架构的
+///   `#[cfg(target_arch)]` 门控代码，当前目标架构下仅激活对应一种。
 ///
 /// 非法参数（重复参数、未知参数、数量超限、不支持的架构）会在编译期产生
 /// `compile_error!`，不影响运行时行为。
@@ -161,7 +162,7 @@ impl Parse for Args {
 /// 展开产物会真实执行：
 ///
 /// 1. 只能出现在 `fn` 体内的语句位置；
-/// 2. gadget 会改写栈上返回地址、clobber RFLAGS，调用者保存寄存器已通过 `out` 声明；
+/// 2. gadget 会改写栈上返回地址、clobber 条件标志寄存器，调用者保存寄存器已通过 `out` 声明；
 /// 3. x86_64 下 gadget 的 `push` 会写入 red zone，若宿主函数将局部变量溢出到
 ///    red zone 可能被破坏；编译本 crate 时启用 `red-zone-safety` feature 可规避。
 ///
@@ -209,6 +210,9 @@ mod tests {
         assert_eq!(positional.count, 2);
         assert_eq!(positional.garbage, 7);
         assert_eq!(positional.arch.as_deref(), Some("x86"));
+
+        let aarch64: Args = syn::parse_str("1, 4, aarch64").unwrap();
+        assert_eq!(aarch64.arch.as_deref(), Some("aarch64"));
     }
 
     #[test]
@@ -218,7 +222,7 @@ mod tests {
             ("count = 1, count = 2", "duplicate argument `count`"),
             ("1, count = 2", "duplicate argument `count`"),
             ("1, 2, \"x86\", 3", "too many positional arguments"),
-            ("arch = aarch64", "unsupported architecture `aarch64`"),
+            ("arch = riscv64", "unsupported architecture `riscv64`"),
             ("count = 256", "number too large"),
         ];
         for (input, expected) in cases {
@@ -245,9 +249,15 @@ mod tests {
         assert!(x86_64.contains("target_arch = \"x86_64\""));
         assert!(!x86_64.contains("target_arch = \"x86\""));
 
-        let both: proc_macro2::TokenStream = arch::rand_anti(1, 4, None::<&str>);
-        let both = both.to_string();
-        assert!(both.contains("target_arch = \"x86_64\""));
-        assert!(both.contains("target_arch = \"x86\""));
+        let aarch64: proc_macro2::TokenStream = arch::rand_anti(1, 4, Some("aarch64"));
+        let aarch64 = aarch64.to_string();
+        assert!(aarch64.contains("target_arch = \"aarch64\""));
+        assert!(!aarch64.contains("target_arch = \"x86\""));
+
+        let all: proc_macro2::TokenStream = arch::rand_anti(1, 4, None::<&str>);
+        let all = all.to_string();
+        assert!(all.contains("target_arch = \"x86_64\""));
+        assert!(all.contains("target_arch = \"x86\""));
+        assert!(all.contains("target_arch = \"aarch64\""));
     }
 }

@@ -15,7 +15,9 @@ const HOST_SPEC: TargetSpec = TargetSpec::host("host-macro-contract");
 
 #[cfg(target_arch = "x86")]
 const HOST_ARCH: &str = "x86";
-#[cfg(not(target_arch = "x86"))]
+#[cfg(target_arch = "aarch64")]
+const HOST_ARCH: &str = "aarch64";
+#[cfg(not(any(target_arch = "x86", target_arch = "aarch64")))]
 const HOST_ARCH: &str = "x86_64";
 
 fn crate_dep(features: Option<&str>) -> String {
@@ -39,6 +41,10 @@ fn macro_positive_contract() {
         (
             "explicit-x86-compat".to_string(),
             "anti_disassembly!(1, 4, \"x86\");".to_string(),
+        ),
+        (
+            "explicit-aarch64-compat".to_string(),
+            "anti_disassembly!(1, 4, \"aarch64\");".to_string(),
         ),
         (
             "max-boundary".to_string(),
@@ -130,8 +136,8 @@ fn macro_compile_fail_contract() {
         ),
         (
             "unsupported-arch",
-            "anti_disassembly!(arch = \"aarch64\");",
-            Some("unsupported architecture `aarch64`"),
+            "anti_disassembly!(arch = \"riscv64\");",
+            Some("unsupported architecture `riscv64`"),
         ),
         (
             "bad-arch-token",

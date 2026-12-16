@@ -33,7 +33,7 @@ fn main() {
 |:----------|:--------------|:--------------------------------------------------------|:--------------|
 | `count`   | `u8`          | 插入的混淆块数量                                        | 随机 `1..=3`  |
 | `garbage` | `u8`          | 每块垃圾字节基准大小，按 0.5~1.5 倍随机缩放             | 随机 `3..=15` |
-| `arch`    | 标识符/字符串 | `"x86"` 或 `"x86_64"`；省略时同时生成两种架构的门控代码 | —             |
+| `arch`    | 标识符/字符串 | `"x86"`、`"x86_64"` 或 `"aarch64"`；省略时同时生成三种架构的门控代码 | —             |
 
 
 
@@ -52,6 +52,11 @@ fn main() {
 - **目标架构**：
   - `x86_64`：✅ 完整支持；
   - `x86`：✅ 完整支持；
+  - `aarch64`：✅ 完整支持（Linux 下通过 `aarch64-unknown-linux-gnu` + `qemu-aarch64` 矩阵验证）。
+
+AArch64 生成器参考了 AppleReer/Anti-Disassembly-On-Arm64（MIT）、
+und3ath/xollvm `ADec/Arch_AArch64.cpp`（Apache-2.0 WITH LLVM-exception）和
+seifreed/r2morph（MIT）的花指令思路。
 
 ## 贡献 (Contributing)
 

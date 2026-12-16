@@ -12,6 +12,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- 完整支持 `aarch64` 目标架构：`arch = "aarch64"` 以及在省略 `arch` 时生成
+  `#[cfg(target_arch = "aarch64")]` 门控代码。
+- 新增 AArch64 反反汇编生成器：`dead_data`、`bogus_cf`、`fake_prologue`、
+  `decoy_ret`、`indirect_br`；并完善 `pushret`、`pushret2`、`jump`、`call`。
+- 新增 Linux 下 `aarch64-unknown-linux-gnu` + `qemu-aarch64` 跨架构测试矩阵与
+  各生成器独立冒烟测试。
+
+### Changed
+
+- AArch64 花指令模式参考 AppleReer/Anti-Disassembly-On-Arm64、
+  und3ath/xollvm（`ADec/Arch_AArch64.cpp`）与 seifreed/r2morph 的实现思路。
+- CI Linux 任务新增 `aarch64-unknown-linux-gnu` 目标与 `gcc-aarch64-linux-gnu`。
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
