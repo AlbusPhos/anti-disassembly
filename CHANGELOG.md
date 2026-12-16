@@ -12,6 +12,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
 ### Added
 
 - 新增 Shroud 风格反反汇编模式生成器：
@@ -30,6 +32,7 @@
 - `jump` 扩展为多组互补 `Jcc`（`jz/jnz`、`jc/jnc`、`js/jns`、`jo/jno`、`jp/jnp`），并支持 `size` 参数。
 - 所有使用 `size` 参数的生成器统一将上界限制为 `1024`。
 - 补充 x86_64 各生成器独立冒烟测试。
+- CI 升级 `actions/checkout` 至 `v7`。
 
 ---
 
@@ -56,5 +59,6 @@
 - MSRV：`1.92.0`（Rust edition 2024）。
 - 基于 MPL-2.0 协议开源。
 
-[Unreleased]: https://github.com/AlbusPhos/anti-disassembly/compare/0.1.0...HEAD
-[0.1.0]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/0.1.0
+[Unreleased]: https://github.com/AlbusPhos/anti-disassembly/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/v0.1.1
+[0.1.0]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/v0.1.0
