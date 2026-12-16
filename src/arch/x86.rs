@@ -1,6 +1,6 @@
 // x86.rs
-use crate::arch::GeneratorEntry;
-use crate::utils::rand_bytes;
+use crate::arch::x86_shared::{self, Arch};
+use crate::arch::{GeneratorEntry, MAX_SIZE};
 use lib_unknown::rand::core::{choose, random, random_range, shuffle};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
@@ -10,7 +10,46 @@ pub const GENERATORS: &[GeneratorEntry] = &[
     (pushret2, "pushret2"),
     (jump, "jump"),
     (call, "call"),
+    (opaque_rogue, "opaque_rogue"),
+    (opaque_math, "opaque_math"),
+    (nop_overlap, "nop_overlap"),
+    (nop_bridge, "nop_bridge"),
+    (delayed_trap, "delayed_trap"),
+    (ret_bridge, "ret_bridge"),
+    (exotic_nop, "exotic_nop"),
 ];
+
+pub fn opaque_rogue(size: usize) -> TokenStream2 {
+    x86_shared::opaque_rogue(Arch::X86, size)
+}
+
+pub fn opaque_math(size: usize) -> TokenStream2 {
+    x86_shared::opaque_math(Arch::X86, size)
+}
+
+pub fn nop_overlap(size: usize) -> TokenStream2 {
+    x86_shared::nop_overlap(Arch::X86, size)
+}
+
+pub fn nop_bridge(size: usize) -> TokenStream2 {
+    x86_shared::nop_bridge(Arch::X86, size)
+}
+
+pub fn delayed_trap(size: usize) -> TokenStream2 {
+    x86_shared::delayed_trap(Arch::X86, size)
+}
+
+pub fn ret_bridge(size: usize) -> TokenStream2 {
+    x86_shared::ret_bridge(Arch::X86, size)
+}
+
+pub fn exotic_nop(size: usize) -> TokenStream2 {
+    x86_shared::exotic_nop(Arch::X86, size)
+}
+
+pub fn jump(size: usize) -> TokenStream2 {
+    x86_shared::jump(Arch::X86, size)
+}
 
 pub fn rand_anti(count: u8, garbage: u8) -> TokenStream2 {
     let mut fnc = GENERATORS.to_vec();
@@ -26,7 +65,7 @@ pub fn rand_anti(count: u8, garbage: u8) -> TokenStream2 {
 }
 
 pub fn pushret(size: usize) -> TokenStream2 {
-    let size = size.max(1);
+    let size = size.clamp(1, MAX_SIZE);
 
     const REGS: &[&str] = &["eax", "ecx", "edx"];
     let reg = *choose(REGS).unwrap_or(&"eax");
@@ -39,7 +78,7 @@ pub fn pushret(size: usize) -> TokenStream2 {
             let ret_len = 1usize;
 
             let offset = (pop_len + push_len + add_len + ret_len + size + 1) as u32;
-            let bytes = rand_bytes(size);
+            let bytes = x86_shared::rogue_bytes(Arch::X86, size);
 
             quote! {
                 #[cfg(target_arch = "x86")]
@@ -59,7 +98,7 @@ pub fn pushret(size: usize) -> TokenStream2 {
             }
         }
         false => {
-            let bytes = rand_bytes(size);
+            let bytes = x86_shared::rogue_bytes(Arch::X86, size);
 
             quote! {
                 #[cfg(target_arch = "x86")]
@@ -84,7 +123,7 @@ pub fn pushret(size: usize) -> TokenStream2 {
 }
 
 pub fn pushret2(size: usize) -> TokenStream2 {
-    let size = size.max(2);
+    let size = size.clamp(2, MAX_SIZE);
 
     let regs = shuffle(["eax", "ecx", "edx"]);
     let reg1 = regs[0];
@@ -96,8 +135,8 @@ pub fn pushret2(size: usize) -> TokenStream2 {
     let size2 = (size - size1).max(1);
     let loop_count = random_range(3u64..=6);
 
-    let bytes1 = rand_bytes(size1);
-    let bytes2 = rand_bytes(size2);
+    let bytes1 = x86_shared::rogue_bytes(Arch::X86, size1);
+    let bytes2 = x86_shared::rogue_bytes(Arch::X86, size2);
 
     let use_sub_negative: bool = random();
     let (mod_stack_5, mod_stack_7) = if use_sub_negative {
@@ -160,26 +199,6 @@ pub fn pushret2(size: usize) -> TokenStream2 {
                 out(#reg1) _,
                 out(#reg2) _,
                 out(#reg3) _,
-            );
-        }
-    }
-}
-
-pub fn jump(_size: usize) -> TokenStream2 {
-    let nop1 = if random() { "nop" } else { "" };
-    let nop2 = if random() { "nop" } else { "" };
-
-    quote! {
-        #[cfg(target_arch = "x86")]
-        unsafe {
-            core::arch::asm!(
-            "jz 3f",
-            #nop1,
-            "jnz 2f",
-            ".byte 0xe8",
-            "2:",
-            #nop2,
-            "3:"
             );
         }
     }

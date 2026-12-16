@@ -4,9 +4,13 @@ mod aarch64;
 mod tests;
 mod x86;
 mod x86_64;
+mod x86_shared;
 use proc_macro2::TokenStream as TokenStream2;
 
 pub type GeneratorEntry = (fn(usize) -> TokenStream2, &'static str);
+
+/// 生成器 `size` 参数的上界，避免生成超大汇编块。
+pub const MAX_SIZE: usize = 1024;
 
 pub fn rand_anti<S>(count: u8, garbage: u8, arch: Option<S>) -> TokenStream2
 where

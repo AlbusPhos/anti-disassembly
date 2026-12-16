@@ -245,6 +245,19 @@ fn main() {{
     )
 }
 
+fn render_gadget(generate: fn(usize) -> TokenStream, name: &str, garbage: usize) -> String {
+    let tokens = generate(garbage).to_string();
+    assert!(
+        tokens.contains("asm !"),
+        "generator `{name}` did not emit asm!"
+    );
+    assert!(
+        tokens.contains("target_arch"),
+        "generator `{name}` did not emit target_arch cfg"
+    );
+    tokens
+}
+
 fn build_gadgets(generators: &[GeneratorEntry], count: usize, garbage: usize) -> Vec<String> {
     let mut order = (0..generators.len()).collect::<Vec<_>>();
     shuffle(&mut order);
@@ -255,17 +268,8 @@ fn build_gadgets(generators: &[GeneratorEntry], count: usize, garbage: usize) ->
         } else {
             random_range(0..generators.len())
         };
-        let (generate, _name) = generators[idx];
-        let tokens = generate(garbage).to_string();
-        assert!(
-            tokens.contains("asm !"),
-            "generator `{_name}` did not emit asm!"
-        );
-        assert!(
-            tokens.contains("target_arch"),
-            "generator `{_name}` did not emit target_arch cfg"
-        );
-        gadgets.push(tokens);
+        let (generate, name) = generators[idx];
+        gadgets.push(render_gadget(generate, name, garbage));
     }
     gadgets
 }
@@ -297,6 +301,21 @@ pub fn run_generator_matrix(
         );
         assert_run_ok(&case, &result, "13");
     }
+
+    // 保证生成器表中的每个条目都真实编译执行，而不是只依赖随机采样命中。
+    let garbage = random_range(garbage_range.clone());
+    let all_gadgets = generators
+        .iter()
+        .map(|&(generate, name)| render_gadget(generate, name, garbage))
+        .collect::<Vec<_>>();
+    let source = build_direct_program(&all_gadgets);
+    let result = runner.run_main(&source, TIMEOUT);
+    let case = format!(
+        "{} all-generators count={} garbage={garbage}",
+        spec.name,
+        generators.len()
+    );
+    assert_run_ok(&case, &result, "13");
 
     for &(count, garbage) in zero_cases {
         let gadgets = build_gadgets(generators, count, garbage);

@@ -1,6 +1,6 @@
 // aarch64.rs
 
-use super::GeneratorEntry;
+use super::{GeneratorEntry, MAX_SIZE};
 use lib_unknown::rand::core::{choose, random, random_range, shuffle};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
@@ -28,7 +28,7 @@ pub fn rand_anti(count: u8, garbage: u8) -> TokenStream2 {
 const TMP_REGS: &[&str] = &["x9", "x10", "x11", "x12", "x13", "x14", "x15"];
 
 fn words_of(size: usize) -> usize {
-    size.div_ceil(4).max(1)
+    size.clamp(1, MAX_SIZE).div_ceil(4)
 }
 
 fn deceptive_garbage(words: usize) -> String {

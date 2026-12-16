@@ -12,6 +12,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 Shroud 风格反反汇编模式生成器：
+  - `opaque_rogue`：互补/恒真条件跳转 + 结构化 rogue bytes；
+  - `opaque_math`：`x*(x+1)` 偶数、`x + (~x + 1) == 0`、旋转往返等不透明谓词；
+  - `nop_overlap`：不完整多字节 NOP 头 + 跳入其后的真实指令；
+  - `nop_bridge`：NOP 控制流桥；
+  - `delayed_trap`：不可达路径随机字节 + `UD2`/`INT3` trap；
+  - `ret_bridge`：通过修改 `CALL` 返回地址跳入 NOP displacement 隐藏代码；
+  - `exotic_nop`：可移植的长 NOP 编码池。
+- 平台矩阵测试增加“all-generators”覆盖，保证生成器表中每个条目都在各目标平台真实编译执行。
+
+### Changed
+
+- 使用结构化的 `CALL/JMP/PUSH/MOV/UD2/INT3` rogue bytes 替代纯随机垃圾字节。
+- `jump` 扩展为多组互补 `Jcc`（`jz/jnz`、`jc/jnc`、`js/jns`、`jo/jno`、`jp/jnp`），并支持 `size` 参数。
+- 所有使用 `size` 参数的生成器统一将上界限制为 `1024`。
+- 补充 x86_64 各生成器独立冒烟测试。
+
 ---
 
 ## [0.1.0] - 2026-11-15
