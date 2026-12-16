@@ -14,7 +14,7 @@ jobs:
     name: Format / Clippy / Doc tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -26,7 +26,7 @@ jobs:
     name: MSRV 1.92.0 check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.92.0
       - run: cargo check --all-targets --all-features
 
@@ -34,7 +34,7 @@ jobs:
     name: Linux x86_64 (native + macro contract + Wine/QEMU cross)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Add Rust targets
         run: rustup target add i686-unknown-linux-musl x86_64-pc-windows-gnu
@@ -56,7 +56,7 @@ jobs:
     name: Windows x86_64 + x86
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Add i686 Windows target
         run: rustup target add i686-pc-windows-msvc
@@ -68,7 +68,7 @@ jobs:
     # 需要 Intel 宿主（或 arm64 + x86_64 工具链与 Rosetta）才能触发 x86_64_macos 用例
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Run tests
         run: cargo test --all-features -- --test-threads=1
