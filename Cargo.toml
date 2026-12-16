@@ -16,7 +16,10 @@ proc-macro = true
 quote = "1"
 proc-macro2 = "1"
 syn = "3"
-lib-unknown = { version = "0.4", default-features = false , features = ["dyntest", "rand"] }
+lib-unknown = { version = "0.8", default-features = false, features = ["rand"] }
+
+[dev-dependencies]
+lib-unknown = { version = "0.8", default-features = false, features = ["compiletest"] }
 
 [features]
 default = []

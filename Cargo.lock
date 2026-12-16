@@ -26,12 +26,138 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "lib-unknown"
-version = "0.4.2"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "697e789a36b662e45d6d9af715a0596c480ffe5c21756a91778fad9571dd48f5"
+checksum = "dcca8c3565990eb1a35bd204e8e3df54c421156c6b7e8fdf101b8dc0582c0ad0"
+dependencies = [
+ "lib-unknown-compiletest",
+ "lib-unknown-crypto",
+ "lib-unknown-encoding",
+ "lib-unknown-errors",
+ "lib-unknown-hash",
+ "lib-unknown-hide",
+ "lib-unknown-lock",
+ "lib-unknown-polymorphism",
+ "lib-unknown-rand",
+ "lib-unknown-sys",
+ "lib-unknown-types",
+]
+
+[[package]]
+name = "lib-unknown-compiletest"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad3c459d3c457f430b3047892f5eb7aa295a7c7cbb702df5dc48e1077c5bc898"
+dependencies = [
+ "lib-unknown-errors",
+]
+
+[[package]]
+name = "lib-unknown-crypto"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b6f0335bbc75f83e4da85c288ff021e7bd547b5467782b5e71e52fc9428f022"
+dependencies = [
+ "lib-unknown-errors",
+ "lib-unknown-hide",
+ "lib-unknown-polymorphism",
+]
+
+[[package]]
+name = "lib-unknown-encoding"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c47d1640f878bd7b307fedaa59e5540432b3776e035abb11b0336e1bd4c6ac6"
+
+[[package]]
+name = "lib-unknown-errors"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9636cdb95d3a4c8abe9669bb06f61378eee6106982eb4c1926fd53fa7e667bcd"
+
+[[package]]
+name = "lib-unknown-hash"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8410e0f55b9f5b0dd97fe3f55fa9dbe90f56e4015a403ba6f32b5984c9158f5"
+dependencies = [
+ "lib-unknown-hide",
+ "lib-unknown-polymorphism",
+ "lib-unknown-seed",
+]
+
+[[package]]
+name = "lib-unknown-hide"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac00dc0bf5395d78dc38936bf60c0b571d74644066043320d1340e09300010c7"
+dependencies = [
+ "lib-unknown-lock",
+ "lib-unknown-polymorphism",
+]
+
+[[package]]
+name = "lib-unknown-lock"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b11d38401739dcd57c0f6b385f130fa561c03b413ec4c8838f2e88b95536ba32"
+dependencies = [
+ "lib-unknown-polymorphism",
+]
+
+[[package]]
+name = "lib-unknown-polymorphism"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a35bb17061f4e3d594570a350a432f661faf41c85218883567d59d91a5542192"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "lib-unknown-rand"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0984976ca40536ae823a02cb5f4e3c36ceb4af677eee196bfaf93c19823981f8"
+dependencies = [
+ "lib-unknown-crypto",
+ "lib-unknown-hide",
+ "lib-unknown-lock",
+ "lib-unknown-polymorphism",
+ "lib-unknown-seed",
+]
+
+[[package]]
+name = "lib-unknown-seed"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01b9af94f84655fd00b6e97cef19907b545bd015ddf0abb7c3c503477e21a554"
 dependencies = [
  "wasi",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "lib-unknown-sys"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "914eb90d675afa913c85a1fabb7e73578100e37b704b3b6d5458598cdca4a797"
+dependencies = [
+ "lib-unknown-errors",
+ "lib-unknown-lock",
+ "lib-unknown-polymorphism",
+]
+
+[[package]]
+name = "lib-unknown-types"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d0981c88ee55f96f6f71e9cce8a925767adab0ff70a4e2f470e755d0f0fd004a"
+dependencies = [
+ "lib-unknown-errors",
+ "lib-unknown-polymorphism",
 ]
 
 [[package]]

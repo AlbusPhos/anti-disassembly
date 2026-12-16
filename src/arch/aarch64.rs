@@ -1,23 +1,34 @@
 // aarch64.rs
 
+use super::GeneratorEntry;
 use lib_unknown::rand::core::{choose, random, random_range, shuffle};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 
+pub const GENERATORS: &[GeneratorEntry] = &[
+    (pushret, "pushret"),
+    (pushret2, "pushret2"),
+    (jump, "jump"),
+    (call, "call"),
+];
+
 pub fn rand_anti(count: u8, garbage: u8) -> TokenStream2 {
-    let mut fnc = vec![pushret, pushret2, jump, call];
+    let mut fnc = GENERATORS.to_vec();
     let mut ts = TokenStream2::new();
     for _ in 0..count {
         shuffle(&mut fnc);
-        ts.extend(fnc[0]((garbage as f32 * random_range(0.5f32..1.5)) as u8));
+        let (generator, _) = fnc[0];
+        ts.extend(generator(
+            (garbage as f32 * random_range(0.5f32..1.5)) as usize,
+        ));
     }
     ts
 }
 
 const TMP_REGS: &[&str] = &["x9", "x10", "x11", "x12", "x13", "x14", "x15"];
 
-fn words_of(size: u8) -> usize {
-    ((size as usize).div_ceil(4)).max(1)
+fn words_of(size: usize) -> usize {
+    size.div_ceil(4).max(1)
 }
 
 fn deceptive_garbage(words: usize) -> String {
@@ -46,7 +57,7 @@ fn deceptive_garbage(words: usize) -> String {
     instrs.join("\n")
 }
 
-pub fn pushret(size: u8) -> TokenStream2 {
+pub fn pushret(size: usize) -> TokenStream2 {
     let n = words_of(size);
     let garbage = deceptive_garbage(n);
     let regs = shuffle(["x9", "x10", "x11", "x12", "x13", "x14", "x15"]);
@@ -98,7 +109,7 @@ pub fn pushret(size: u8) -> TokenStream2 {
     }
 }
 
-pub fn pushret2(size: u8) -> TokenStream2 {
+pub fn pushret2(size: usize) -> TokenStream2 {
     let n = words_of(size).max(2);
     let size1 = (n / 2).max(1);
     let size2 = (n - size1).max(1);
@@ -147,7 +158,7 @@ pub fn pushret2(size: u8) -> TokenStream2 {
     }
 }
 
-pub fn jump(size: u8) -> TokenStream2 {
+pub fn jump(size: usize) -> TokenStream2 {
     let n = words_of(size).max(1);
     let garbage = deceptive_garbage(n);
     let nop1 = if random() { "nop" } else { "" };
@@ -169,7 +180,7 @@ pub fn jump(size: u8) -> TokenStream2 {
     }
 }
 
-pub fn call(_size: u8) -> TokenStream2 {
+pub fn call(_size: usize) -> TokenStream2 {
     let reg = *choose(TMP_REGS).unwrap_or(&"x9");
 
     match random::<bool>() {
@@ -202,80 +213,6 @@ pub fn call(_size: u8) -> TokenStream2 {
                     );
                 }
             }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use lib_unknown::dyntest::{DnyTask, dny_run_batch_use_cache};
-    use lib_unknown::rand::core::random;
-
-    #[test]
-    fn test_all() {
-        let cargo_config = r#"
-[build]
-target = "aarch64-unknown-linux-gnu"
-[target.aarch64-unknown-linux-gnu]
-linker = "aarch64-linux-gnu-gcc"
-runner = "qemu-aarch64 -L /usr/aarch64-linux-gnu"
-"#;
-
-        for _ in 0..5 {
-            let task = vec![
-                DnyTask::new(
-                    "pushret",
-                    format!(
-                        "fn main() {{ #[inline(never)] fn leaf() {{ {} }} leaf(); {} println!(\"hello aarch64 pushret\"); }}",
-                        pushret(random()),
-                        pushret(random()),
-                    ),
-                )
-                    .with_env("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
-                    .with_cargo_config(cargo_config),
-                DnyTask::new(
-                    "pushret2",
-                    format!(
-                        "fn main() {{ #[inline(never)] fn leaf() {{ {} }} leaf(); {} println!(\"hello aarch64 pushret2\"); }}",
-                        pushret2(random()),
-                        pushret2(random()),
-                    ),
-                )
-                    .with_env("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
-                    .with_cargo_config(cargo_config),
-                DnyTask::new(
-                    "call",
-                    format!(
-                        "fn main() {{ #[inline(never)] fn leaf() {{ {} }} leaf(); {} println!(\"hello aarch64 call\"); }}",
-                        call(random()),
-                        call(random()),
-                    ),
-                )
-                    .with_env("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
-                    .with_cargo_config(cargo_config),
-                DnyTask::new(
-                    "jump",
-                    format!(
-                        "fn main() {{ #[inline(never)] fn leaf() {{ {} }} leaf(); {} println!(\"hello aarch64 jump\"); }}",
-                        jump(random()),
-                        jump(random()),
-                    ),
-                )
-                    .with_env("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
-                    .with_cargo_config(cargo_config),
-            ];
-
-            dny_run_batch_use_cache(
-                task,
-                None,
-                None,
-                Some(Box::new(|tag, ret| {
-                    println!("###### {} ######\n{}", tag, ret);
-                })),
-            )
-            .iter()
-            .for_each(|r| assert!(r.1.ok));
         }
     }
 }

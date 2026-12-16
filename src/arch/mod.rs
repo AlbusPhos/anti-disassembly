@@ -1,8 +1,12 @@
 #[allow(unused)]
 mod aarch64;
+#[cfg(test)]
+mod tests;
 mod x86;
 mod x86_64;
 use proc_macro2::TokenStream as TokenStream2;
+
+pub type GeneratorEntry = (fn(usize) -> TokenStream2, &'static str);
 
 pub fn rand_anti<S>(count: u8, garbage: u8, arch: Option<S>) -> TokenStream2
 where

@@ -185,3 +185,69 @@ pub fn anti_disassembly(input: TokenStream) -> TokenStream {
     };
     arch::rand_anti(args.count, args.garbage, args.arch).into()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_defaults() {
+        let args: Args = syn::parse_str("").unwrap();
+        assert!((1..=3).contains(&args.count));
+        assert!((3..=15).contains(&args.garbage));
+        assert!(args.arch.is_none());
+    }
+
+    #[test]
+    fn parse_named_and_positional() {
+        let named: Args = syn::parse_str("count = 5, garbage = 9, arch = \"x86_64\"").unwrap();
+        assert_eq!(named.count, 5);
+        assert_eq!(named.garbage, 9);
+        assert_eq!(named.arch.as_deref(), Some("x86_64"));
+
+        let positional: Args = syn::parse_str("2, 7, x86").unwrap();
+        assert_eq!(positional.count, 2);
+        assert_eq!(positional.garbage, 7);
+        assert_eq!(positional.arch.as_deref(), Some("x86"));
+    }
+
+    #[test]
+    fn parse_rejects_invalid_args() {
+        let cases = [
+            ("foo = 1", "unknown argument `foo`"),
+            ("count = 1, count = 2", "duplicate argument `count`"),
+            ("1, count = 2", "duplicate argument `count`"),
+            ("1, 2, \"x86\", 3", "too many positional arguments"),
+            ("arch = aarch64", "unsupported architecture `aarch64`"),
+            ("count = 256", "number too large"),
+        ];
+        for (input, expected) in cases {
+            let err = match syn::parse_str::<Args>(input) {
+                Ok(_) => panic!("input `{input}` unexpectedly parsed"),
+                Err(err) => err.to_string(),
+            };
+            assert!(
+                err.contains(expected),
+                "input `{input}` error `{err}` missing `{expected}`"
+            );
+        }
+    }
+
+    #[test]
+    fn arch_tokens_are_cfg_gated() {
+        let x86: proc_macro2::TokenStream = arch::rand_anti(1, 4, Some("x86"));
+        let x86 = x86.to_string();
+        assert!(x86.contains("target_arch = \"x86\""));
+        assert!(!x86.contains("target_arch = \"x86_64\""));
+
+        let x86_64: proc_macro2::TokenStream = arch::rand_anti(1, 4, Some("x86_64"));
+        let x86_64 = x86_64.to_string();
+        assert!(x86_64.contains("target_arch = \"x86_64\""));
+        assert!(!x86_64.contains("target_arch = \"x86\""));
+
+        let both: proc_macro2::TokenStream = arch::rand_anti(1, 4, None::<&str>);
+        let both = both.to_string();
+        assert!(both.contains("target_arch = \"x86_64\""));
+        assert!(both.contains("target_arch = \"x86\""));
+    }
+}
