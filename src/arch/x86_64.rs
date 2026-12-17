@@ -13,10 +13,8 @@ pub const GENERATORS: &[GeneratorEntry] = &[
     (opaque_rogue, "opaque_rogue"),
     (opaque_math, "opaque_math"),
     (nop_overlap, "nop_overlap"),
-    (nop_bridge, "nop_bridge"),
     (delayed_trap, "delayed_trap"),
     (ret_bridge, "ret_bridge"),
-    (exotic_nop, "exotic_nop"),
 ];
 
 pub fn opaque_rogue(size: usize) -> TokenStream2 {
@@ -31,20 +29,12 @@ pub fn nop_overlap(size: usize) -> TokenStream2 {
     x86_shared::nop_overlap(Arch::X86_64, size)
 }
 
-pub fn nop_bridge(size: usize) -> TokenStream2 {
-    x86_shared::nop_bridge(Arch::X86_64, size)
-}
-
 pub fn delayed_trap(size: usize) -> TokenStream2 {
     x86_shared::delayed_trap(Arch::X86_64, size)
 }
 
 pub fn ret_bridge(size: usize) -> TokenStream2 {
     x86_shared::ret_bridge(Arch::X86_64, size)
-}
-
-pub fn exotic_nop(size: usize) -> TokenStream2 {
-    x86_shared::exotic_nop(Arch::X86_64, size)
 }
 
 pub fn jump(size: usize) -> TokenStream2 {

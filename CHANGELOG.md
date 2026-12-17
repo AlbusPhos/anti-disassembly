@@ -16,22 +16,27 @@
 
 - 完整支持 `aarch64` 目标架构：`arch = "aarch64"` 以及在省略 `arch` 时生成
   `#[cfg(target_arch = "aarch64")]` 门控代码。
-- 新增 AArch64 反反汇编生成器：`dead_data`、`bogus_cf`、`fake_prologue`、
-  `decoy_ret`、`indirect_br`；并完善 `pushret`、`pushret2`、`jump`、`call`。
+- 新增 AArch64 反反汇编生成器：`bogus_cf`、`fake_prologue`、`indirect_br`；
+  并完善 `pushret`、`pushret2`、`jump`。
 - 新增 Linux 下 `aarch64-unknown-linux-musl` + `qemu-aarch64` 跨架构测试矩阵与
   各生成器独立冒烟测试。
 
 ### Changed
 
-- AArch64 花指令模式参考 AppleReer/Anti-Disassembly-On-Arm64、
-  und3ath/xollvm（`ADec/Arch_AArch64.cpp`）与 seifreed/r2morph 的实现思路。
 - CI Linux 任务新增 `aarch64-unknown-linux-musl` 目标。
+- `opaque_rogue` 移除纯无条件 `jmp` 弱变体，保留不透明谓词变体。
+- AArch64 `fake_prologue` 仅保留不透明谓词变体，移除无条件 `b` 弱变体。
+
+### Removed
+
+- 移除无实际反反汇编效果的生成器：`exotic_nop`、`nop_bridge`、
+  x86 `call`、AArch64 `call`、AArch64 `dead_data`、AArch64 `decoy_ret`。
 
 ## [0.1.1] - 2026-12-16
 
 ### Added
 
-- 新增 Shroud 风格反反汇编模式生成器：
+- 新增 反反汇编模式生成器：
   - `opaque_rogue`：互补/恒真条件跳转 + 结构化 rogue bytes；
   - `opaque_math`：`x*(x+1)` 偶数、`x + (~x + 1) == 0`、旋转往返等不透明谓词；
   - `nop_overlap`：不完整多字节 NOP 头 + 跳入其后的真实指令；

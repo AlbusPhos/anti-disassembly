@@ -65,7 +65,6 @@ jobs:
 
   macos:
     name: macOS x86_64
-    # 需要 Intel 宿主（或 arm64 + x86_64 工具链与 Rosetta）才能触发 x86_64_macos 用例
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7

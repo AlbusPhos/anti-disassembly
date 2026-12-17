@@ -1,5 +1,3 @@
-// Shared x86 / x86_64 Shroud-inspired overlap / opaque-predicate pattern emitters.
-
 use lib_unknown::rand::core::{choose, fill_bytes, random, random_range};
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::quote;
@@ -94,19 +92,6 @@ const FALLBACK_ROGUE_TEMPLATE: RogueTemplate = RogueTemplate {
     operand_len: 0,
 };
 
-const LONG_NOPS: &[&[u8]] = &[
-    &[0x90],
-    &[0x66, 0x90],
-    &[0x66, 0x66, 0x90],
-    &[0x0F, 0x1F, 0x00],
-    &[0x0F, 0x1F, 0x40, 0x00],
-    &[0x0F, 0x1F, 0x44, 0x00, 0x00],
-    &[0x66, 0x0F, 0x1F, 0x44, 0x00, 0x00],
-    &[0x0F, 0x1F, 0x80, 0x00, 0x00, 0x00, 0x00],
-    &[0x0F, 0x1F, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00],
-    &[0x66, 0x0F, 0x1F, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00],
-];
-
 fn regs(arch: Arch) -> &'static [&'static str] {
     match arch {
         Arch::X86 => X86_REGS,
@@ -145,10 +130,6 @@ fn rogue_templates(arch: Arch) -> &'static [RogueTemplate] {
     }
 }
 
-/// 生成恰好 `len` 字节的结构化 rogue 字节序列。
-///
-/// 与纯随机字节不同，序列优先以会“吞掉后续字节”的 x86/x86_64
-/// opcode 开头（CALL/JMP/PUSH/MOV/UD2/INT3 等）。
 pub(crate) fn rogue_bytes(arch: Arch, len: usize) -> String {
     let len = len.clamp(1, MAX_SIZE);
     let templates = rogue_templates(arch);
@@ -207,7 +188,6 @@ fn emit(arch: Arch, asm: &str, outs: &[&str]) -> TokenStream2 {
     }
 }
 
-/// Shroud RET/NOP 桥接模式使用的 x86_64 red-zone 保护。
 pub(crate) fn red_zone_asm() -> (String, String) {
     if cfg!(feature = "red-zone-safety") {
         let size = 128 + 16 * random_range(0u32..=4);
@@ -220,13 +200,12 @@ pub(crate) fn red_zone_asm() -> (String, String) {
     }
 }
 
-/// Shroud 策略 0~9 风格：不透明谓词/互补跳转 + 结构化 rogue bytes。
 pub(crate) fn opaque_rogue(arch: Arch, size: usize) -> TokenStream2 {
     let rogue = rogue_bytes(arch, size);
     let reg = random_reg(arch);
     let imm = random_range(1u32..=0x7FFF_FFFFu32);
 
-    let (asm, outs): (String, Vec<&str>) = match random_range(0u8..9) {
+    let (asm, outs): (String, Vec<&str>) = match random_range(0u8..8) {
         0 => (
             format!("xor {reg}, {reg}\njz 2f\n.byte {rogue}\n2:"),
             vec![reg],
@@ -252,7 +231,6 @@ pub(crate) fn opaque_rogue(arch: Arch, size: usize) -> TokenStream2 {
             format!("xor {reg}, {reg}\njz 2f\njnz 2f\n.byte {rogue}\n2:"),
             vec![reg],
         ),
-        7 => (format!("jmp 2f\n.byte {rogue}\n2:"), vec![]),
         _ => (
             format!("xor {reg}, {reg}\ncmp {reg}, {reg}\njne 2f\njmp 3f\n2:\n.byte {rogue}\n3:"),
             vec![reg],
@@ -314,37 +292,6 @@ pub(crate) fn nop_overlap(arch: Arch, size: usize) -> TokenStream2 {
     emit(arch, &asm, &[reg])
 }
 
-fn nop_bytes(arch: Arch, len: usize) -> Vec<u8> {
-    let len = len.clamp(1, MAX_SIZE);
-    let mut sequences = LONG_NOPS.to_vec();
-    if matches!(arch, Arch::X86_64) {
-        sequences.push(&[0x48, 0x90]);
-    }
-
-    let mut bytes = Vec::with_capacity(len);
-    while bytes.len() < len {
-        let remaining = len - bytes.len();
-        let candidates = sequences
-            .iter()
-            .filter(|seq| seq.len() <= remaining)
-            .collect::<Vec<_>>();
-        let sequence = match choose(&candidates).copied() {
-            Some(sequence) => *sequence,
-            None => &[0x90],
-        };
-        bytes.extend_from_slice(sequence);
-    }
-    bytes
-}
-
-/// Shroud 8/15 字节 NOP 控制流桥：真实路径直接 JMP 到桥后，中间 NOP/垃圾只留给反汇编器。
-pub(crate) fn nop_bridge(arch: Arch, size: usize) -> TokenStream2 {
-    let payload = format_bytes(&nop_bytes(arch, size));
-    let asm = format!("jmp 2f\n.byte {payload}\n2:");
-    emit(arch, &asm, &[])
-}
-
-/// Shroud 策略 23~34 风格：恒不执行的分支路径中放随机字节与 trap。
 pub(crate) fn delayed_trap(arch: Arch, size: usize) -> TokenStream2 {
     let size = size.clamp(1, MAX_SIZE);
     let payload = rand_bytes(size);
@@ -372,8 +319,6 @@ pub(crate) fn delayed_trap(arch: Arch, size: usize) -> TokenStream2 {
     emit(arch, &asm, &outs)
 }
 
-/// Shroud 策略 40~45：通过 CALL 返回地址跳过不完整 NOP 头，进入隐藏在
-/// displacement 中的真实指令；CALL/RET 保持栈平衡。
 pub(crate) fn ret_bridge(arch: Arch, size: usize) -> TokenStream2 {
     let size = size.clamp(1, MAX_SIZE);
     let pad_len = size % 16 + 2;
@@ -407,24 +352,6 @@ pub(crate) fn ret_bridge(arch: Arch, size: usize) -> TokenStream2 {
     emit(arch, &asm, &[])
 }
 
-/// Shroud exotic NOP 的可移植子集：只播放可执行的安全 NOP 编码。
-pub(crate) fn exotic_nop(arch: Arch, size: usize) -> TokenStream2 {
-    let repeats = size.clamp(1, MAX_SIZE) % 4 + 1;
-    let mut sequences = LONG_NOPS.to_vec();
-    if matches!(arch, Arch::X86_64) {
-        sequences.push(&[0x48, 0x90]);
-    }
-
-    let mut lines = Vec::with_capacity(repeats);
-    for _ in 0..repeats {
-        let sequence = *choose(&sequences).unwrap_or(&LONG_NOPS[0]);
-        lines.push(format!(".byte {}", format_bytes(sequence)));
-    }
-
-    emit(arch, &lines.join("\n"), &[])
-}
-
-/// 互补条件跳转覆盖所有 flags 状态，同时保留原 flags。
 pub(crate) fn jump(arch: Arch, size: usize) -> TokenStream2 {
     let rogue = rogue_bytes(arch, size);
     let pairs = [

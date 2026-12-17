@@ -9,14 +9,11 @@ pub const GENERATORS: &[GeneratorEntry] = &[
     (pushret, "pushret"),
     (pushret2, "pushret2"),
     (jump, "jump"),
-    (call, "call"),
     (opaque_rogue, "opaque_rogue"),
     (opaque_math, "opaque_math"),
     (nop_overlap, "nop_overlap"),
-    (nop_bridge, "nop_bridge"),
     (delayed_trap, "delayed_trap"),
     (ret_bridge, "ret_bridge"),
-    (exotic_nop, "exotic_nop"),
 ];
 
 pub fn opaque_rogue(size: usize) -> TokenStream2 {
@@ -31,20 +28,12 @@ pub fn nop_overlap(size: usize) -> TokenStream2 {
     x86_shared::nop_overlap(Arch::X86, size)
 }
 
-pub fn nop_bridge(size: usize) -> TokenStream2 {
-    x86_shared::nop_bridge(Arch::X86, size)
-}
-
 pub fn delayed_trap(size: usize) -> TokenStream2 {
     x86_shared::delayed_trap(Arch::X86, size)
 }
 
 pub fn ret_bridge(size: usize) -> TokenStream2 {
     x86_shared::ret_bridge(Arch::X86, size)
-}
-
-pub fn exotic_nop(size: usize) -> TokenStream2 {
-    x86_shared::exotic_nop(Arch::X86, size)
 }
 
 pub fn jump(size: usize) -> TokenStream2 {
@@ -151,7 +140,6 @@ pub fn pushret2(size: usize) -> TokenStream2 {
         )
     };
 
-    // 唯一保留 format! 的地方：pop 重复次数是运行时值，concat! 无法表达
     let stack_cleanup = if loop_count <= 4 {
         (0..loop_count)
             .map(|_| format!("pop {reg4}"))
@@ -199,23 +187,6 @@ pub fn pushret2(size: usize) -> TokenStream2 {
                 out(#reg1) _,
                 out(#reg2) _,
                 out(#reg3) _,
-            );
-        }
-    }
-}
-
-pub fn call(_size: usize) -> TokenStream2 {
-    const REGS: &[&str] = &["eax", "ecx", "edx"];
-    let reg = *choose(REGS).unwrap_or(&"eax");
-
-    quote! {
-        #[cfg(target_arch = "x86")]
-        unsafe {
-            core::arch::asm!(
-                "call 2f",
-                "2:",
-                concat!("pop ", #reg),
-                out(#reg) _,
             );
         }
     }

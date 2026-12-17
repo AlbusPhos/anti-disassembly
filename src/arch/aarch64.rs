@@ -1,14 +1,4 @@
 //! AArch64 anti-disassembly gadget emitters.
-//!
-//! Pattern ideas are reimplemented for Rust inline assembly from:
-//! - AppleReer/Anti-Disassembly-On-Arm64 (MIT): `B`/opaque-predicate over dead
-//!   `.inst` data, bogus control flow with fake stack-imbalance instructions,
-//!   `ADR`+`BR` and `ADR`+`RET` redirections.
-//! - und3ath/xollvm, `ADec/Arch_AArch64.cpp` (Apache-2.0 WITH LLVM-exception):
-//!   branch-over-fake-prologue/load/store/branch gadget tables and `.inst`
-//!   inline-asm gadget pools.
-//! - seifreed/r2morph (MIT): AArch64 NOP-pair replacement with a
-//!   `b +8; ret` decoy and state-parity validation.
 
 use super::{GeneratorEntry, MAX_SIZE};
 use lib_unknown::rand::core::{choose, random, random_range, shuffle};
@@ -20,11 +10,8 @@ pub const GENERATORS: &[GeneratorEntry] = &[
     (pushret, "pushret"),
     (pushret2, "pushret2"),
     (jump, "jump"),
-    (call, "call"),
-    (dead_data, "dead_data"),
     (bogus_cf, "bogus_cf"),
     (fake_prologue, "fake_prologue"),
-    (decoy_ret, "decoy_ret"),
     (indirect_br, "indirect_br"),
 ];
 
@@ -59,7 +46,6 @@ fn inst_lines(words: &[u32]) -> String {
         .join("\n")
 }
 
-/// xollvm `Arch_AArch64.cpp` style fake prologue/load/store/branch words.
 const FAKE_TEMPLATES: &[&[u32]] = &[
     &[0xd10043ff],             // sub sp, sp, #0x10
     &[0xa9bf7bfd],             // stp x29, x30, [sp, #-16]!
@@ -85,7 +71,6 @@ const FAKE_SINGLE_WORDS: &[u32] = &[
     0xd503201f, // nop
 ];
 
-/// AppleReer stack-imbalance dead-block templates.
 const STACK_TEMPLATES: &[&[u32]] = &[
     &[0xd10043ff],             // sub sp, sp, #0x10
     &[0xd10083ff],             // sub sp, sp, #0x20
@@ -139,28 +124,6 @@ fn stack_words(words: usize) -> Vec<u32> {
     fill_words(STACK_TEMPLATES, STACK_SINGLE_WORDS, words)
 }
 
-/// Mix plausible fake instructions with DCQ-style arbitrary `.inst` data.
-fn dead_words(words: usize) -> Vec<u32> {
-    let words = words.max(1);
-    let mut out = Vec::with_capacity(words);
-    while out.len() < words {
-        let remaining = words - out.len();
-        if random::<bool>() {
-            let candidates = FAKE_TEMPLATES
-                .iter()
-                .copied()
-                .filter(|template| template.len() <= remaining)
-                .collect::<Vec<_>>();
-            if let Some(template) = choose(&candidates).copied() {
-                out.extend_from_slice(template);
-                continue;
-            }
-        }
-        out.push(random::<u32>());
-    }
-    out
-}
-
 fn emit(asm: String, outs: &[&str]) -> TokenStream2 {
     let asm = LitStr::new(&asm, Span::call_site());
     let out_tokens = outs
@@ -181,8 +144,6 @@ fn emit(asm: String, outs: &[&str]) -> TokenStream2 {
     }
 }
 
-/// `ADR`/`RET` jump over dead instructions, with an SP-alignment opaque
-/// predicate variant.
 pub fn pushret(size: usize) -> TokenStream2 {
     let n = words_of(size);
     let dead = inst_lines(&fake_words(n));
@@ -205,7 +166,6 @@ pub fn pushret(size: usize) -> TokenStream2 {
     }
 }
 
-/// Loop built from repeated pseudo-returns through `RET Rn`.
 pub fn pushret2(size: usize) -> TokenStream2 {
     let n = words_of(size).max(2);
     let size1 = (n / 2).max(1);
@@ -227,8 +187,6 @@ pub fn pushret2(size: usize) -> TokenStream2 {
     emit(asm, &[r1, r2, r3, r4])
 }
 
-/// Complementary conditional branches that always skip the dead data while
-/// preserving incoming NZCV flags.
 pub fn jump(size: usize) -> TokenStream2 {
     let n = words_of(size);
     let dead = inst_lines(&fake_words(n));
@@ -259,30 +217,6 @@ pub fn jump(size: usize) -> TokenStream2 {
     emit(lines.join("\n"), &[])
 }
 
-/// Read PC via `ADR`, or via a self-call whose `x30` is saved and restored.
-pub fn call(_size: usize) -> TokenStream2 {
-    let reg = random_reg();
-
-    if random::<bool>() {
-        let asm = format!("adr {reg}, 2f\n2:");
-        emit(asm, &[reg])
-    } else {
-        let asm = format!(
-            "str x30, [sp, #-16]!\nbl 2f\n2:\nhint #34\nmov {reg}, x30\nldr x30, [sp], #16"
-        );
-        emit(asm, &[reg])
-    }
-}
-
-/// AppleReer `B`+DCQ style: an unconditional branch over arbitrary dead data.
-pub fn dead_data(size: usize) -> TokenStream2 {
-    let n = words_of(size);
-    let body = inst_lines(&dead_words(n));
-    emit(format!("b 2f\n{body}\n2:"), &[])
-}
-
-/// AppleReer bogus control flow plus fake SP imbalance inside the never-taken
-/// path. The predicate is always true and the dead path is only fallthrough.
 pub fn bogus_cf(size: usize) -> TokenStream2 {
     let n = words_of(size).max(2);
     let body = inst_lines(&stack_words(n));
@@ -317,38 +251,16 @@ pub fn bogus_cf(size: usize) -> TokenStream2 {
     emit(lines.join("\n"), &outs)
 }
 
-/// xollvm AArch64 ADec style: branch over fake prologue/load/store/branch
-/// instruction sequences, optionally guarded by an always-true opaque branch.
 pub fn fake_prologue(size: usize) -> TokenStream2 {
     let n = words_of(size);
     let body = inst_lines(&fake_words(n));
-
-    if random::<bool>() {
-        emit(format!("b 2f\n{body}\n2:"), &[])
-    } else {
-        let reg = random_reg();
-        emit(
-            format!("eor {reg}, {reg}, {reg}\ncbz {reg}, 2f\n{body}\n2:"),
-            &[reg],
-        )
-    }
+    let reg = random_reg();
+    emit(
+        format!("eor {reg}, {reg}, {reg}\ncbz {reg}, 2f\n{body}\n2:"),
+        &[reg],
+    )
 }
 
-/// r2morph style NOP-pair decoy: `b +8; ret` repeated to match `size`.
-pub fn decoy_ret(size: usize) -> TokenStream2 {
-    let words = words_of(size);
-    let pairs = (words / 2).clamp(1, MAX_SIZE / 8);
-    let mut lines = Vec::with_capacity(pairs * 3);
-    for _ in 0..pairs {
-        lines.push("b 2f".to_string());
-        lines.push("ret".to_string());
-        lines.push("2:".to_string());
-    }
-    emit(lines.join("\n"), &[])
-}
-
-/// AppleReer `ADR`/`BR` redirection hiding the real continuation behind dead
-/// data, with a BTI-j landing hint for indirect-branch targets.
 pub fn indirect_br(size: usize) -> TokenStream2 {
     let n = words_of(size);
     let reg = random_reg();
