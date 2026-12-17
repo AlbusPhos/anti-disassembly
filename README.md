@@ -52,7 +52,7 @@ fn main() {
 - **目标架构**：
   - `x86_64`：✅ 完整支持；
   - `x86`：✅ 完整支持；
-  - `aarch64`：✅ 完整支持（Linux 下通过 `aarch64-unknown-linux-gnu` + `qemu-aarch64` 矩阵验证）。
+  - `aarch64`：✅ 完整支持（Linux 下通过 `aarch64-unknown-linux-musl` + `qemu-aarch64` 矩阵验证）。
 
 AArch64 生成器参考了 AppleReer/Anti-Disassembly-On-Arm64（MIT）、
 und3ath/xollvm `ADec/Arch_AArch64.cpp`（Apache-2.0 WITH LLVM-exception）和

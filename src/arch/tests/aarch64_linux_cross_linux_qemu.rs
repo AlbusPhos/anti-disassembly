@@ -6,15 +6,15 @@ use super::common::{
 };
 use crate::arch::aarch64::GENERATORS;
 
-const TARGET: &str = "aarch64-unknown-linux-gnu";
-const LINKER: &str = "aarch64-linux-gnu-gcc";
+// 静态 musl 目标配合 qemu-aarch64，避免依赖宿主 cross-sysroot 与动态加载器。
+const TARGET: &str = "aarch64-unknown-linux-musl";
+const LINKER: &str = "rust-lld";
 const RUNNER: &str = "qemu-aarch64";
 const SPEC: TargetSpec = TargetSpec {
     name: "x86_64-linux-cross-aarch64-linux-qemu",
     triple: Some(TARGET),
     linker: Some(LINKER),
     runner: Some(RUNNER),
-    runner_args: &["-L", "/usr/aarch64-linux-gnu"],
     rustflags: &[],
     envs: &[],
 };
