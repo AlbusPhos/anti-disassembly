@@ -13,7 +13,7 @@
 
 ```toml
 [dependencies]
-anti_disassembly = { git = "https://github.com/AlbusPhos/anti-disassembly" }
+anti_disassembly = "0.1.2"
 ```
 
 在任意 `fn` 体内的语句位置调用宏：

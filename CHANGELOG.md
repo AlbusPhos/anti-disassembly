@@ -12,6 +12,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
 ### Added
 
 - 完整支持 `aarch64` 目标架构：`arch = "aarch64"` 以及在省略 `arch` 时生成
@@ -79,6 +81,7 @@
 - MSRV：`1.92.0`（Rust edition 2024）。
 - 基于 MPL-2.0 协议开源。
 
-[Unreleased]: https://github.com/AlbusPhos/anti-disassembly/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/AlbusPhos/anti-disassembly/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/v0.1.2
 [0.1.1]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/v0.1.1
 [0.1.0]: https://github.com/AlbusPhos/anti-disassembly/releases/tag/v0.1.0
